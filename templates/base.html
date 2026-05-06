@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}微博热搜AI写作助手{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-brand">热搜AI写作助手</a>
+            <div class="nav-links">
+                <a href="/" class="nav-link">仪表盘</a>
+                <a href="/articles" class="nav-link">文章列表</a>
+            </div>
+        </div>
+    </nav>
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="footer">
+        <p>微博热搜AI写作助手 v1.0</p>
+    </footer>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

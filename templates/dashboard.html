@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}仪表盘 - 微博热搜AI写作助手{% endblock %}
+{% block content %}
+<div class="dashboard">
+    <div class="card">
+        <div class="card-header">
+            <h2>最近热搜</h2>
+            <span class="badge">每 {{ interval }} 分钟自动更新</span>
+        </div>
+        <div class="card-body">
+            {% if trends %}
+            <table class="trends-table">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>热搜词</th>
+                        <th>热度</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in trends %}
+                    <tr>
+                        <td class="rank">{{ t.rank }}</td>
+                        <td class="title">{{ t.title }}</td>
+                        <td class="hot">{{ "{:,}".format(t.hot_value) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <p>暂无热搜数据</p>
+                <p class="hint">点击下方按钮手动获取，或等待定时任务自动抓取</p>
+            </div>
+            {% endif %}
+        </div>
+        <div class="card-footer">
+            <button class="btn btn-primary" onclick="manualFetch()" id="fetchBtn">
+                手动抓取并生成文章
+            </button>
+            <span id="fetchStatus" class="status-text"></span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2>快速入口</h2>
+        </div>
+        <div class="card-body quick-links">
+            <a href="/articles" class="quick-link-card">
+                <h3>文章列表</h3>
+                <p>查看所有已生成的文章</p>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function manualFetch() {
+    const btn = document.getElementById('fetchBtn');
+    const status = document.getElementById('fetchStatus');
+
+    btn.disabled = true;
+    btn.textContent = '启动中...';
+    status.textContent = '正在启动流水线...';
+    status.className = 'status-text loading';
+
+    fetch('/api/manual-fetch', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                // 进入等待页面
+                showWaitingPage();
+            } else {
+                status.textContent = '❌ ' + data.message;
+                status.className = 'status-text error';
+                btn.disabled = false;
+                btn.textContent = '手动抓取并生成文章';
+            }
+        })
+        .catch(err => {
+            status.textContent = '❌ 网络错误: ' + err.message;
+            status.className = 'status-text error';
+            btn.disabled = false;
+            btn.textContent = '手动抓取并生成文章';
+        });
+}
+
+function showWaitingPage() {
+    const dashboard = document.querySelector('.dashboard');
+    const startTime = Date.now();
+
+    dashboard.innerHTML = `
+        <div class="card waiting-card">
+            <div class="card-body" style="text-align:center;padding:60px 20px;">
+                <div class="waiting-spinner"></div>
+                <h3 style="margin:20px 0 10px;">流水线正在执行中...</h3>
+                <p style="color:#999;font-size:14px;margin-bottom:8px;">
+                    AI 正在分析 5 条热搜并生成文章
+                </p>
+                <p style="color:#bbb;font-size:13px;">
+                    耗时：<span id="elapsed">0</span> 秒
+                </p>
+                <p id="waitStatus" style="color:#ff9800;font-size:13px;margin-top:16px;">
+                    ⏳ 分析中...
+                </p>
+            </div>
+        </div>
+    `;
+
+    // 更新时间
+    setInterval(() => {
+        const secs = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById('elapsed').textContent = secs;
+    }, 1000);
+
+    // 轮询状态
+    pollStatus(startTime);
+}
+
+function pollStatus(startTime) {
+    const maxWait = 600; // 最多等待 600 秒
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+
+    if (elapsed > maxWait) {
+        document.getElementById('waitStatus').innerHTML = '❌ 超时，请稍后重试';
+        document.getElementById('waitStatus').style.color = '#f44336';
+        addRetryButton();
+        return;
+    }
+
+    fetch('/api/pipeline-status')
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                document.getElementById('waitStatus').innerHTML = '❌ 执行失败: ' + data.error;
+                document.getElementById('waitStatus').style.color = '#f44336';
+                addRetryButton();
+                return;
+            }
+            if (data.done) {
+                document.getElementById('waitStatus').innerHTML = '✅ 文章已生成！正在跳转...';
+                document.getElementById('waitStatus').style.color = '#4caf50';
+                setTimeout(() => { window.location.href = '/articles'; }, 1500);
+                return;
+            }
+            if (data.running) {
+                // 仍在运行，继续轮询
+                setTimeout(() => pollStatus(startTime), 3000);
+            } else {
+                // 既不是 running 也不是 done，等待中
+                setTimeout(() => pollStatus(startTime), 3000);
+            }
+        })
+        .catch(() => {
+            setTimeout(() => pollStatus(startTime), 3000);
+        });
+}
+
+function addRetryButton() {
+    const p = document.getElementById('waitStatus');
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-primary';
+    btn.textContent = '返回仪表盘';
+    btn.onclick = () => location.reload();
+    p.appendChild(document.createElement('br'));
+    p.appendChild(btn);
+}
+</script>
+{% endblock %}

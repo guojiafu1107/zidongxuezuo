@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}文章列表 - 微博热搜AI写作助手{% endblock %}
+{% block content %}
+<div class="article-list-page">
+    <div class="page-header">
+        <h1>已生成的文章</h1>
+        <span class="badge">共 {{ total }} 篇</span>
+    </div>
+
+    {% if articles %}
+    <div class="article-cards">
+        {% for article in articles %}
+        <a href="/article/{{ article.id }}" class="article-card">
+            <h3 class="article-title">{{ article.title }}</h3>
+            <div class="article-meta">
+                <span>发布时间: {{ article.created_at[:16] }}</span>
+            </div>
+            <p class="article-preview">{{ article.content_md[:100] | striptags }}...</p>
+        </a>
+        {% endfor %}
+    </div>
+
+    <div class="pagination">
+        {% if page > 1 %}
+        <a href="/articles?page={{ page - 1 }}" class="btn btn-outline">上一页</a>
+        {% endif %}
+        <span class="page-info">第 {{ page }} 页</span>
+        <a href="/articles?page={{ page + 1 }}" class="btn btn-outline">下一页</a>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>暂无文章，请等待定时任务或手动触发抓取</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

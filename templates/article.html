@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} - 微博热搜AI写作助手{% endblock %}
+{% block content %}
+<div class="article-page">
+    <div class="article-toolbar">
+        <a href="/articles" class="btn btn-outline">&larr; 返回列表</a>
+        <button class="btn btn-primary" onclick="copyHtml()" id="copyBtn">
+            复制 HTML
+        </button>
+    </div>
+
+    <div class="article-card detail">
+        <h1 class="article-heading">{{ article.title }}</h1>
+        <div class="article-meta">
+            <span>生成时间: {{ article.created_at[:16] }}</span>
+        </div>
+        <div class="article-html-content" id="articleContent">
+            {{ article.content_html | safe }}
+        </div>
+        <details class="article-md-source">
+            <summary>查看 Markdown 原文</summary>
+            <pre class="md-pre">{{ article.content_md }}</pre>
+        </details>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function copyHtml() {
+    const content = document.getElementById('articleContent');
+    const htmlText = content.innerHTML;
+
+    if (navigator.clipboard && navigator.clipboard.write) {
+        const blob = new Blob([htmlText], { type: 'text/html' });
+        const cbItem = new ClipboardItem({ 'text/html': blob });
+        navigator.clipboard.write([cbItem]).then(() => {
+            showCopySuccess();
+        }).catch(() => {
+            fallbackCopy(htmlText);
+        });
+    } else {
+        fallbackCopy(htmlText);
+    }
+}
+
+function fallbackCopy(text) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+        document.execCommand('copy');
+        showCopySuccess();
+    } catch (e) {
+        alert('复制失败，请手动复制');
+    }
+    document.body.removeChild(textarea);
+}
+
+function showCopySuccess() {
+    const btn = document.getElementById('copyBtn');
+    const originalText = btn.textContent;
+    btn.textContent = '✅ 已复制';
+    btn.disabled = true;
+    setTimeout(() => {
+        btn.textContent = originalText;
+        btn.disabled = false;
+    }, 2000);
+}
+</script>
+{% endblock %}
